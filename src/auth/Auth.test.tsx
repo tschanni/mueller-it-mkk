@@ -61,11 +61,35 @@ test.each(['USER', 'MAINTAINER', 'ADMIN'] as const)('print desktop permissions f
   expect(Boolean(screen.queryByTitle('3D-Druck-Verwaltung'))).toBe(role === 'ADMIN');
 });
 
-test('print programs are hidden without a session', async () => {
-  mount();
+test('guests can prepare a print order and sign in without losing the local draft', async () => {
+  const adapter = adapterForTest();
+  mount(adapter);
   await ready();
-  expect(screen.queryByTitle('3D-Druck-Service')).toBeNull();
   expect(screen.queryByTitle('3D-Druck-Verwaltung')).toBeNull();
+  fireEvent.click(screen.getByTitle('3D-Druck-Service'));
+  const service = within(await screen.findByRole('region', { name: 'Druckservice' }));
+  expect(service.queryByText('Meine Aufträge')).toBeNull();
+  fireEvent.click(service.getByText('Neuer Auftrag …'));
+  fireEvent.change(service.getByLabelText(/Auftragsname/), { target: { value: 'Gehäuse' } });
+  fireEvent.change(service.getByLabelText(/Eine STL/), { target: { files: [new File(['test'], 'case.stl')] } });
+  expect(service.getByRole('status')).toHaveTextContent('Bitte melden Sie sich an');
+  expect(service.queryByText('Auftrag senden')).toBeNull();
+  expect(window.fetch).not.toHaveBeenCalled();
+
+  adapter.getSession.mockResolvedValue(signedIn());
+  (window.fetch as jest.Mock).mockResolvedValue({ ok: true, json: async () => ({ maxBytes: 1000 }) });
+  fireEvent.click(service.getByRole('button', { name: 'Anmelden' }));
+  const login = screen.getByRole('dialog', { name: 'Mueller IT MKK Welt Anmeldung' });
+  credentials(login);
+  fireEvent.click(within(login).getByRole('button', { name: 'Anmelden' }));
+  expect(await service.findByText('Auftrag senden')).toBeEnabled();
+  expect(service.getByText(/case\.stl/)).toBeVisible();
+  expect(service.getByRole('textbox', { name: /Auftragsname/ })).toHaveValue('Gehäuse');
+
+  fireEvent.click(within(menu()).getByRole('menuitem', { name: 'Abmelden' }));
+  expect(await screen.findByRole('button', { name: 'Neuer Auftrag …' })).toBeVisible();
+  expect(screen.queryByText(/case\.stl/)).toBeNull();
+  expect(screen.queryByText('Meine Aufträge')).toBeNull();
 });
 
 test('an anonymous cookie session leaves login available and the public manager usable', async () => {

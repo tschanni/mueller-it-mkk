@@ -15,7 +15,7 @@ export const Desktop: React.FC = () => {
 
   React.useEffect(() => {
     for (const w of windows) {
-      if ((w.app === 'print' && !session) || (w.app === 'print-admin' && session?.user.role !== 'ADMIN')) closeWindow(w.id);
+      if (w.app === 'print-admin' && session?.user.role !== 'ADMIN') closeWindow(w.id);
     }
   }, [windows, session, closeWindow]);
   const openPrint = (admin: boolean) => {
@@ -50,7 +50,7 @@ export const Desktop: React.FC = () => {
         <AppIcon title="Pong" icon="/game1.png" onOpen={openPong} />
         <AppIcon title="Musik" icon="/music.png" onOpen={openMusic} />
         <AppIcon title="Gameserver-Manager" icon="/retro-server.svg" onOpen={openGameservers} />
-        {session && <AppIcon title="3D-Druck-Service" icon="/retro-print.svg" onOpen={() => openPrint(false)} />}
+        <AppIcon title="3D-Druck-Service" icon="/retro-print.svg" onOpen={() => openPrint(false)} />
         {session?.user.role === 'ADMIN' && <AppIcon title="3D-Druck-Verwaltung" icon="/retro-print-admin.svg" onOpen={() => openPrint(true)} />}
       </div>
       <WindowArea />

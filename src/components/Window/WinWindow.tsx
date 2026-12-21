@@ -11,11 +11,13 @@ import { Impressum } from '../../apps/Impressum/Impressum';
 import { AuthMessage, LoginDialog, NewPasswordDialog, PasswordResetDialog, RegistrationDialog } from '../../auth/AuthWindows';
 import { AccountDialog } from '../../auth/AccountDialog';
 import { useAuth } from '../../auth/AuthContext';
+import { useAuthWindow } from '../../auth/useAuthWindow';
 
 const PrintApp = React.lazy(() => import('../../apps/Print/PrintApp'));
 
 export const WinWindow: React.FC<{ win: Win98Window }> = ({ win }) => {
   const { session, registration, loginTransfer } = useAuth();
+  const openAuthWindow = useAuthWindow();
   const transferring = (win.app === 'auth-register' && registration) || (win.app === 'auth-login' && loginTransfer);
   const title = transferring ? 'Müller IT MKK – Datenübertragung' : win.title;
   const { closeWindow, minimizeWindow, focusWindow, moveWindow, maximizeWindow, focusedId } = useWindowManager();
@@ -85,9 +87,10 @@ export const WinWindow: React.FC<{ win: Win98Window }> = ({ win }) => {
         {win.app === 'auth-account' && <AccountDialog windowId={win.id} />}
         {win.app === 'auth-message' && <AuthMessage windowId={win.id} />}
         {win.app === 'gameservers' && <GameserverManager />}
-        {session && (win.app === 'print' || (win.app === 'print-admin' && session.user.role === 'ADMIN')) &&
-          <React.Suspense fallback={<p role="status">Druckaufträge werden geladen …</p>}>
-            <PrintApp key={session.user.id} user={session.user} admin={win.app === 'print-admin'} minimized={win.isMinimized} />
+        {(win.app === 'print' || (win.app === 'print-admin' && session?.user.role === 'ADMIN')) &&
+          <React.Suspense fallback={<p role="status">Druckservice wird geladen …</p>}>
+            <PrintApp user={session?.user} admin={win.app === 'print-admin'} minimized={win.isMinimized}
+              onLogin={() => openAuthWindow('auth-login')} />
           </React.Suspense>}
         {win.app === 'company' && <CompanyPage />}
         {win.app === 'gallery' && <Gallery />}

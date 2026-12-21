@@ -78,7 +78,8 @@ async function main() {
     const click = label => evaluate(`(() => { const buttons = [...document.querySelectorAll('button')].filter(b => b.textContent.trim() === ${JSON.stringify(label)} && !b.disabled && !b.closest('.hidden')); const b = buttons.find(b => b.getAttribute('role') === 'menuitem') || buttons.find(b => b.closest('form')) || buttons.find(b => b.closest('[role=dialog]')) || buttons[0]; if (!b) throw Error('Button unavailable'); b.click(); })()`);
     const fill = (id, value) => evaluate(`(() => { const e = document.getElementById(${JSON.stringify(id)}); if (!e || e.disabled) throw Error('Input unavailable'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     const user = { id: 'browser-fixture-user', name: 'SameName', email: 'browser@example.invalid', emailVerified: true, role: 'USER' };
-    let mode = live ? 'live' : 'mock', signedIn = printOnly, fault = null, contact = null;
+    let mode = live ? 'live' : 'mock', signedIn = false, fault = null, contact = null;
+    let guestPrintRequests = 0, printUploads = 0;
     const liveRequests = new Map();
     events.set('Network.requestWillBeSent', [event => {
       if (mode === 'live' && event.request.url.startsWith(api + '/')) liveRequests.set(event.requestId, { path: new URL(event.request.url).pathname, method: event.request.method });
@@ -112,12 +113,16 @@ async function main() {
         if (mode === 'live') return command('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
         if (request.method === 'OPTIONS') return fulfill(requestId, 204, null);
         if (printOnly && p.includes('/print/')) {
+          if (!signedIn) guestPrintRequests++;
           const stl = 'solid test\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid test\n';
           if (p.endsWith('/file')) return command('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [
             { name: 'Content-Type', value: 'model/stl' }, { name: 'Access-Control-Allow-Origin', value: frontend }, { name: 'Access-Control-Allow-Credentials', value: 'true' }
           ], body: Buffer.from(stl).toString('base64') });
           if (p.endsWith('/limits')) return fulfill(requestId, 200, {maxBytes: 52428800});
-          if (p.endsWith('/orders') && request.method === 'POST') return fulfill(requestId, 201, {id:'sample'});
+          if (p.endsWith('/orders') && request.method === 'POST') {
+            printUploads++;
+            return fulfill(requestId, 201, {id:'sample'});
+          }
           if (p.endsWith('/sample')) return fulfill(requestId, 200, {name:'Beispiel',owner:user,status:'OPEN',files:[{originalName:'test.stl',size:stl.length,scan:'CLEAN',triangles:1,dimensions:[1,1,0],warnings:[],format:'ASCII'}]});
           return fulfill(requestId, 200, {items:[]});
         }
@@ -156,7 +161,7 @@ async function main() {
     await until(text('Start'), 'local desktop');
     results.browser = await evaluate('navigator.userAgent');
     if (printOnly) {
-      await until(text('3D-Druck-Service'), 'signed in');
+      await until(text('3D-Druck-Service'), 'guest desktop');
       await click('3D-Druck-Service');
       await until(text('Neuer Auftrag'), 'desktop window');
       await click('Neuer Auftrag …');
@@ -168,8 +173,20 @@ async function main() {
         files.items.add(new File(['fixture'], 'test.stl'));
         document.querySelector('.print-drop').dispatchEvent(new DragEvent('drop',{dataTransfer:files,bubbles:true}));
       })()`);
+      await until(text('Bitte melden Sie sich an, um die STL-Datei an den Server zu übertragen.'), 'guest upload notice');
+      assert(!await evaluate(text('Auftrag senden')));
+      await click('Anmelden');
+      await until('!!document.getElementById("login-email")', 'login dialog');
+      await fill('login-email', user.email);
+      await fill('login-password', 'mock-password');
+      await evaluate('document.querySelector("form.auth-dialog button[type=submit]").click()');
+      await until(text('Auftrag senden'), 'authenticated draft');
+      assert(await evaluate(text('test.stl')));
+      assert.equal(guestPrintRequests, 0);
+      assert.equal(printUploads, 0);
       await click('Auftrag senden');
       await until(text('3D-Vorschau'), 'upload');
+      assert.equal(printUploads, 1);
       await click('3D-Vorschau');
       await until(text('Kamera zurücksetzen'), 'WebGL');
       await click('Kamera zurücksetzen');

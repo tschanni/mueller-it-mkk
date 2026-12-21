@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, errorText, size, upload } from './api';
 
-export function Create({ open, cancel }: { open: (id: string) => void; cancel: () => void }) {
+type Props = {
+  open: (id: string) => void;
+  cancel: () => void;
+  signedIn: boolean;
+  onLogin: () => void;
+};
+
+export function Create({ open, cancel, signedIn, onLogin }: Props) {
   const [file, setFile] = useState<File>();
   const [max, setMax] = useState(50 * 1048576);
   const [error, setError] = useState('');
@@ -10,6 +17,7 @@ export function Create({ open, cancel }: { open: (id: string) => void; cancel: (
   const key = useRef('');
   const busy = progress !== undefined;
   useEffect(() => {
+    if (!signedIn) return;
     const request = new AbortController();
     api<{ maxBytes: number }>('limits', request.signal)
       .then((r) => setMax(r.maxBytes))
@@ -18,7 +26,7 @@ export function Create({ open, cancel }: { open: (id: string) => void; cancel: (
       request.abort();
       controller.current?.abort();
     };
-  }, []);
+  }, [signedIn]);
   function choose(files: FileList | null) {
     key.current = '';
     const f = files?.length === 1 ? files[0] : undefined;
@@ -34,6 +42,7 @@ export function Create({ open, cancel }: { open: (id: string) => void; cancel: (
   }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!signedIn) return onLogin();
     if (controller.current) return;
     const form = new FormData(e.currentTarget);
     const field = (k: string) => String(form.get(k) || '').trim();
@@ -74,6 +83,7 @@ export function Create({ open, cancel }: { open: (id: string) => void; cancel: (
   }
   return (
     <form
+      aria-label="Neuer Druckauftrag"
       onSubmit={submit}
       onChange={() => {
         key.current = '';
@@ -117,6 +127,12 @@ export function Create({ open, cancel }: { open: (id: string) => void; cancel: (
           <strong id="print-choice">
             {file ? file.name + ' · ' + size(file.size) : 'Keine Datei ausgewählt'}
           </strong>
+          {!signedIn && (
+            <div role="status">
+              {file && 'Die Datei ist nur lokal ausgewählt. '}
+              Bitte melden Sie sich an, um die STL-Datei an den Server zu übertragen.
+            </div>
+          )}
         </div>
         <div className="field-row">
           <input required type="checkbox" id="print-rights" name="rights" />
@@ -134,9 +150,11 @@ export function Create({ open, cancel }: { open: (id: string) => void; cancel: (
       )}
       {error && <p role="alert">{error}</p>}
       <div className="print-bar">
-        <button type="submit" disabled={busy}>
-          Auftrag senden
-        </button>
+        {signedIn ? (
+          <button type="submit" disabled={busy}>Auftrag senden</button>
+        ) : (
+          <button type="button" onClick={onLogin}>Anmelden</button>
+        )}
         <button type="button" disabled={busy} onClick={cancel}>
           Abbrechen
         </button>

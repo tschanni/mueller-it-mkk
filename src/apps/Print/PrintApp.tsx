@@ -18,7 +18,8 @@ import {
 import { Create } from './Create';
 import './print.css';
 
-type Props = { user: AuthUser; admin: boolean; minimized: boolean };
+type ViewProps = { admin: boolean; minimized: boolean };
+type Props = ViewProps & { user?: AuthUser; onLogin: () => void };
 const choices = (values: Record<string, string>) =>
   Object.entries(values).map(([v, t]) => (
     <option key={v} value={v}>
@@ -65,21 +66,41 @@ function Pages({ page, more, change }: { page: number; more: boolean; change: (n
     </div>
   ) : null;
 }
-export default function PrintApp({ user, admin, minimized }: Props) {
+export default function PrintApp(props: Props) {
+  const userId = props.user?.id;
+  const [scope, setScope] = useState({ userId, key: 0 });
+  // Keep the local draft on sign-in, clear all private state on logout or account switch.
+  if (scope.userId !== userId) {
+    setScope({ userId, key: scope.userId === undefined ? scope.key : scope.key + 1 });
+  }
+  if (props.admin && props.user?.role !== 'ADMIN') return null;
+  return <PrintService key={scope.key} {...props} />;
+}
+
+function PrintService({ user, admin, minimized, onLogin }: Props) {
   const [id, open] = useState('');
   const [page, setPage] = useState(0);
   const [filters, setFilters] = useState('');
   const [version, refresh] = useState(0);
   const base = admin ? 'admin/orders' : 'orders';
-  const { data, error } = useRead<Page<Order>>(base + '?page=' + page + filters, !!id || minimized, version);
+  const { data, error } = useRead<Page<Order>>(base + '?page=' + page + filters, !user || !!id || minimized, version);
   const back = () => {
     open('');
     refresh((v) => v + 1);
   };
-  if (admin && user.role !== 'ADMIN') return null;
   return (
     <section className="print-app" aria-label={admin ? 'Druckverwaltung' : 'Druckservice'}>
-      <div hidden={!!id}>
+      {!user && !id && (
+        <fieldset>
+          <legend>3D-Druck-Service</legend>
+          <p>Sie können einen Druckauftrag vorbereiten. Melden Sie sich an, um Ihre bisherigen Aufträge zu sehen.</p>
+          <div className="print-bar">
+            <button onClick={() => open('new')}>Neuer Auftrag …</button>
+            <button onClick={onLogin}>Anmelden</button>
+          </div>
+        </fieldset>
+      )}
+      {user && <div hidden={!!id}>
         <div className="print-bar">
           {!admin && <button onClick={() => open('new')}>Neuer Auftrag …</button>}
           <button onClick={() => refresh((v) => v + 1)}>Aktualisieren</button>
@@ -182,17 +203,18 @@ export default function PrintApp({ user, admin, minimized }: Props) {
             <Pages page={page} change={setPage} more={data.more} />
           </>
         )}
-      </div>
+      </div>}
       {id === 'new' && !admin ? (
-        <Create open={open} cancel={back} />
+        <Create open={open} cancel={back} signedIn={!!user} onLogin={onLogin} />
       ) : (
-        id && <Details path={base + '/' + id} admin={admin} user={user} minimized={minimized} back={back} />
+        user && id && <Details path={base + '/' + id} admin={admin} user={user} minimized={minimized} back={back} />
       )}
     </section>
   );
 }
 
-function Details({ path, admin, user, minimized, back }: Props & { path: string; back: () => void }) {
+type DetailsProps = ViewProps & { user: AuthUser; path: string; back: () => void };
+function Details({ path, admin, user, minimized, back }: DetailsProps) {
   const [version, refresh] = useState(0);
   const [page, setPage] = useState(0);
   const order = useRead<Order>(path, minimized, version);

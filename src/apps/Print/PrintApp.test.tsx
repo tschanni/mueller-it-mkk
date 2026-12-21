@@ -10,6 +10,20 @@ beforeEach(() => {
   Object.defineProperty(global, 'crypto', { configurable: true, value: { randomUUID: () => 'request' } });
 });
 
+test('guest drops stay local and submitting requires login', () => {
+  const onLogin = jest.fn();
+  render(<PrintApp admin={false} minimized={false} onLogin={onLogin} />);
+  fireEvent.click(screen.getByText('Neuer Auftrag …'));
+  const input = screen.getByLabelText(/Eine STL/);
+  fireEvent.drop(input, { dataTransfer: { files: [new File(['test'], 'model.stl')] } });
+  expect(screen.getByText(/model\.stl/)).toBeVisible();
+  expect(screen.getByRole('status')).toHaveTextContent('Bitte melden Sie sich an, um die STL-Datei an den Server zu übertragen.');
+  fireEvent.submit(screen.getByRole('form', { name: 'Neuer Druckauftrag' }));
+  expect(onLogin).toHaveBeenCalledTimes(1);
+  expect(api).not.toHaveBeenCalled();
+  expect(upload).not.toHaveBeenCalled();
+});
+
 test('rejects invalid files and shows upload progress and failure', async () => {
   (api as jest.Mock).mockResolvedValue({ maxBytes: 1000 });
   (upload as jest.Mock).mockImplementation((_file, _meta, _signal, progress) => {
@@ -18,7 +32,7 @@ test('rejects invalid files and shows upload progress and failure', async () => 
       setTimeout(() => reject(new Error('Übertragung fehlgeschlagen')), 100),
     );
   });
-  render(<Create open={jest.fn()} cancel={jest.fn()} />);
+  render(<Create open={jest.fn()} cancel={jest.fn()} signedIn onLogin={jest.fn()} />);
   const choose = screen.getByLabelText(/Eine STL/);
   fireEvent.change(choose, { target: { files: [new File(['test'], 'model.exe')] } });
   expect(screen.getByRole('alert')).toHaveTextContent('STL');
@@ -50,7 +64,7 @@ test('admin history renders messages as text and gates rejection and preview', a
         ? order
         : { items: [order] },
   );
-  render(<PrintApp admin user={user} minimized={false} />);
+  render(<PrintApp admin user={user} minimized={false} onLogin={jest.fn()} />);
   fireEvent.click(await screen.findByText('Testdruck'));
   expect(await screen.findByText('<img src=x>')).toBeVisible();
   expect(screen.getByText('Offen → In Bearbeitung')).toBeVisible();

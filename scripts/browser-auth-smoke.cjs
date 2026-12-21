@@ -162,7 +162,9 @@ async function main() {
     results.browser = await evaluate('navigator.userAgent');
     if (printOnly) {
       await until(text('3D-Druck-Service'), 'guest desktop');
-      await click('3D-Druck-Service');
+      await click('Müller IT MKK');
+      await click('Leistungen');
+      await click('3D-Druck-Service öffnen');
       await until(text('Neuer Auftrag'), 'desktop window');
       await click('Neuer Auftrag …');
       await until(text('Nutzungsrechte'), 'create dialog');
@@ -235,8 +237,8 @@ async function main() {
     await command('Page.navigate', { url: frontend + '/auth/verified' });
     await until(text('Ihre E-Mail-Adresse wurde bestätigt'), 'verification callback'); await click('OK');
     await fill('login-email', user.email); await fill('login-password', 'browser-fixture-password'); await click('Anmelden');
-    await until('Array.from(document.querySelectorAll(".app-icon")).some(b => b.title === "Mein Konto")', 'login success');
-    await click('Start'); await click('Mein Konto'); await until('document.getElementById("contact-firstName")?.disabled === false', 'contact loaded');
+    await until('!!document.querySelector(\'.app-icon[title="Profil"] .profile-image\')', 'login success');
+    await click('Profil'); await until('document.getElementById("contact-firstName")?.disabled === false', 'contact loaded');
     check('user.name and stable ID displayed', await evaluate(text('SameName') + ' && ' + text(user.id)));
     if (authRetryOnly) {
       results.finishedAt = new Date().toISOString();
@@ -307,7 +309,7 @@ async function main() {
     check('401 removes contact fields', await evaluate('!document.getElementById("contact-firstName")'));
     await click('OK'); fault = null; signedIn = false;
     await fill('login-email', user.email); await fill('login-password', 'browser-fixture-password'); await click('Anmelden');
-    await until('Array.from(document.querySelectorAll(".app-icon")).some(b => b.title === "Mein Konto")', 'relogin');
+    await until('!!document.querySelector(\'.app-icon[title="Profil"] .profile-image\')', 'relogin');
     await click('Start'); await click('Abmelden'); await until(text('Sie wurden erfolgreich abgemeldet.'), 'logout'); await click('OK');
     check('logout removes identity and contacts', await evaluate('!document.getElementById("contact-firstName")'));
     await command('Page.navigate', { url: frontend + '/auth/error?error=email_not_verified' });

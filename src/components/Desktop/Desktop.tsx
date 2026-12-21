@@ -7,10 +7,13 @@ import { useWindowManager } from '../../state/WindowManagerContext';
 import { AuthWindows } from '../../auth/AuthWindows';
 import { useAuth } from '../../auth/AuthContext';
 import { useAuthWindow } from '../../auth/useAuthWindow';
+import { ProfileImage } from '../../auth/ProfileImage';
+import { usePrintWindow } from '../../apps/Print/usePrintWindow';
 
 export const Desktop: React.FC = () => {
   const { session } = useAuth();
   const openAuthWindow = useAuthWindow();
+  const openPrint = usePrintWindow();
   const { openWindow, windows, restoreWindow, closeWindow } = useWindowManager();
 
   React.useEffect(() => {
@@ -18,14 +21,6 @@ export const Desktop: React.FC = () => {
       if (w.app === 'print-admin' && session?.user.role !== 'ADMIN') closeWindow(w.id);
     }
   }, [windows, session, closeWindow]);
-  const openPrint = (admin: boolean) => {
-    const app = admin ? 'print-admin' : 'print';
-    const existing = windows.find(w => w.app === app);
-    if (existing) { restoreWindow(existing.id); return; }
-    openWindow({ app, title: admin ? '3D-Druck-Verwaltung' : '3D-Druck-Service',
-      x: Math.min(admin ? 180 : 120, Math.max(0, window.innerWidth - 880)),
-      y: Math.min(95, Math.max(0, window.innerHeight - 670)), width: 880, height: 620 });
-  };
 
   const openCompany = () =>
     openWindow({ title: 'Müller IT MKK', app: 'company', x: 120, y: 100 });
@@ -43,15 +38,23 @@ export const Desktop: React.FC = () => {
   return (
     <div className="desktop">
       <div className="icons">
-        <AppIcon title={session ? 'Mein Konto' : 'Anmelden'} icon="/retro-login.svg" onOpen={() => openAuthWindow(session ? 'auth-account' : 'auth-login')} />
+        {session ? (
+          <AppIcon
+            title="Profil"
+            icon={<ProfileImage image={session.user.image} name={session.user.name || 'Benutzer'} />}
+            onOpen={() => openAuthWindow('auth-account')}
+          />
+        ) : (
+          <AppIcon title="Anmelden" icon="/retro-login.svg" onOpen={() => openAuthWindow('auth-login')} />
+        )}
         <AppIcon title="Müller IT MKK" icon="/retro-browser.png" onOpen={openCompany} />
         <AppIcon title="Bilder" icon="/retro-folder.png" onOpen={openGallery} />
         <AppIcon title="Taschenrechner" icon="/retro-calc.svg" onOpen={openCalculator} />
         <AppIcon title="Pong" icon="/game1.png" onOpen={openPong} />
         <AppIcon title="Musik" icon="/music.png" onOpen={openMusic} />
         <AppIcon title="Gameserver-Manager" icon="/retro-server.svg" onOpen={openGameservers} />
-        <AppIcon title="3D-Druck-Service" icon="/retro-print.svg" onOpen={() => openPrint(false)} />
-        {session?.user.role === 'ADMIN' && <AppIcon title="3D-Druck-Verwaltung" icon="/retro-print-admin.svg" onOpen={() => openPrint(true)} />}
+        <AppIcon title="3D-Druck-Service" icon="/retro-print.svg" onOpen={() => openPrint('print')} />
+        {session?.user.role === 'ADMIN' && <AppIcon title="3D-Druck-Verwaltung" icon="/retro-print-admin.svg" onOpen={() => openPrint('print-admin')} />}
       </div>
       <WindowArea />
       <AuthWindows />

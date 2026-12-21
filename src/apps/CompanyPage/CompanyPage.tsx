@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
+import { usePrintWindow } from '../Print/usePrintWindow';
+import { publicAsset } from '../../utils/publicAsset';
 import './company.css';
 import logo from './mueller-it-mkk-logo.png';
 
 export const CompanyPage: React.FC = () => {
+  const openPrint = usePrintWindow();
   const [activeTab, setActiveTab] = useState<'about' | 'services' | 'contact'>('about');
 
   return (
@@ -57,6 +60,12 @@ export const CompanyPage: React.FC = () => {
             <h4>Leistungen</h4>
               <h2><strong>IT-Infrastruktur</strong></h2>
               <p>Wir planen und implementieren Ihre IT-Infrastruktur nach ihren Anforderungen. Gerne richten wir Ihnen das System nach Ihren Wünschen ein.</p>
+              <h2>3D-Druck-Service</h2>
+              <p>Wir drucken Ihr 3D-Modell. Sie können den Auftrag mit Ihrer STL-Datei vorbereiten und nach der Anmeldung absenden.</p>
+              <button type="button" className="open-print" onClick={() => openPrint('print')}>
+                <img src={publicAsset('/retro-print.svg')} alt="" width="20" height="20" />
+                3D-Druck-Service öffnen
+              </button>
               <h2><strong>Support &amp; Wartung</strong></h2>
               <p>Wir bieten umfassenden Support und Wartung für Ihre IT-Systeme, damit Sie sich auf Ihr Kerngeschäft konzentrieren können. <br /> Dabei spielt es keine Rolle, ob Sie Probleme mit Ihrem vorhandenen System haben oder eine komplett neue Infrastruktur aufbauen möchten. <br /> Ob defekter Drucker, Serverprobleme oder Netzwerkstörungen – wir sind für Sie da.</p>
               <h2><strong>Hausautomatisierung</strong></h2>

@@ -61,6 +61,25 @@ test.each(['USER', 'MAINTAINER', 'ADMIN'] as const)('print desktop permissions f
   expect(Boolean(screen.queryByTitle('3D-Druck-Verwaltung'))).toBe(role === 'ADMIN');
 });
 
+test('the company services tab opens the public print service and restores its draft', async () => {
+  mount();
+  await ready();
+  fireEvent.click(screen.getByTitle('Müller IT MKK'));
+  fireEvent.click(screen.getByRole('button', { name: 'Leistungen' }));
+  expect(screen.getByRole('heading', { name: '3D-Druck-Service' })).toBeVisible();
+  const launch = screen.getByRole('button', { name: '3D-Druck-Service öffnen' });
+  fireEvent.click(launch);
+  const service = screen.getByRole('dialog', { name: '3D-Druck-Service' });
+  fireEvent.click(await within(service).findByText('Neuer Auftrag …'));
+  fireEvent.change(within(service).getByLabelText(/Auftragsname/), { target: { value: 'Halterung' } });
+  fireEvent.click(within(service).getByRole('button', { name: 'Minimize' }));
+  fireEvent.click(launch);
+  expect(service).not.toHaveClass('hidden');
+  expect(screen.getAllByRole('dialog', { name: '3D-Druck-Service' })).toHaveLength(1);
+  expect(within(service).getByLabelText(/Auftragsname/)).toHaveValue('Halterung');
+  expect(window.fetch).not.toHaveBeenCalled();
+});
+
 test('guests can prepare a print order and sign in without losing the local draft', async () => {
   const adapter = adapterForTest();
   mount(adapter);
@@ -175,6 +194,9 @@ test('login verifies the cookie session before showing a signed-in user', async 
   await waitFor(() => expect(screen.getByTestId('auth-state')).toHaveTextContent('authenticated:USER'));
   expect(adapter.signIn).toHaveBeenCalledWith({ email: 'test@example.com', password: 'correct test password' }, expect.any(AbortSignal));
   expect(dialog).not.toBeInTheDocument();
+  const profile = screen.getByRole('button', { name: 'Profil' });
+  expect(within(profile).getByRole('img')).toHaveAttribute('src', expect.stringContaining('retro-user.svg'));
+  expect(screen.queryByTitle('Anmelden')).toBeNull();
   expect(within(menu()).getByText('Testbenutzer')).toBeInTheDocument();
   expect(screen.getByRole('menuitem', { name: 'Mein Konto' })).toBeInTheDocument();
 });
@@ -520,6 +542,23 @@ test('start menu uses login and registration icons without the Windows branding'
   expect(within(start).queryByText(/Windows/)).not.toBeInTheDocument();
   expect(within(within(start).getByRole('menuitem', { name: 'Anmelden' })).getByAltText('')).toHaveAttribute('src', expect.stringContaining('retro-login.svg'));
   expect(within(within(start).getByRole('menuitem', { name: 'Registrieren' })).getByAltText('')).toHaveAttribute('src', expect.stringContaining('retro-register.svg'));
+});
+
+test('the desktop profile uses the account image, handles load errors and reverts on logout', async () => {
+  const adapter = adapterForTest();
+  adapter.getSession.mockResolvedValue({ ...signedIn(), user: { ...user, image: 'https://images.example.com/avatar.png' } });
+  mount(adapter);
+  await ready();
+  const profile = screen.getByRole('button', { name: 'Profil' });
+  const image = within(profile).getByRole('img');
+  expect(image).toHaveAttribute('src', 'https://images.example.com/avatar.png');
+  fireEvent.error(image);
+  expect(image).toHaveAttribute('src', expect.stringContaining('retro-user.svg'));
+  fireEvent.click(profile);
+  expect(screen.getByRole('dialog', { name: 'Mein Konto' })).toBeVisible();
+  fireEvent.click(within(menu()).getByRole('menuitem', { name: 'Abmelden' }));
+  expect(await screen.findByTitle('Anmelden')).toBeVisible();
+  expect(screen.queryByTitle('Profil')).toBeNull();
 });
 
 test('profile image is displayed but update-user editing is unavailable', async () => {

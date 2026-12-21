@@ -23,4 +23,5 @@
 }
 
 .app-icon img { width: 32px; height: 32px; image-rendering: pixelated; }
+.app-icon .profile-image { image-rendering: auto; }
 .app-icon span { text-align: center; }

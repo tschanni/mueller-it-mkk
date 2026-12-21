@@ -21,7 +21,9 @@ const live = process.argv.includes('--live');
 const authRetryOnly = process.argv.includes('--auth-retry-only');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const results = { startedAt: new Date().toISOString(), liveRequested: live, checks: [], live: [], productionWrites: 0 };
-const artifacts = path.join(root, 'docs', 'browser-artifacts');
+const printOnly = process.argv.includes('--print-only');
+if (printOnly && live) throw new Error('Print tests require offline mode');
+const artifacts = printOnly ? os.tmpdir() : path.join(root, 'docs', 'browser-artifacts');
 const check = (name, value = true) => { assert(value, name); results.checks.push(name); };
 
 async function main() {
@@ -76,7 +78,7 @@ async function main() {
     const click = label => evaluate(`(() => { const buttons = [...document.querySelectorAll('button')].filter(b => b.textContent.trim() === ${JSON.stringify(label)} && !b.disabled && !b.closest('.hidden')); const b = buttons.find(b => b.getAttribute('role') === 'menuitem') || buttons.find(b => b.closest('form')) || buttons.find(b => b.closest('[role=dialog]')) || buttons[0]; if (!b) throw Error('Button unavailable'); b.click(); })()`);
     const fill = (id, value) => evaluate(`(() => { const e = document.getElementById(${JSON.stringify(id)}); if (!e || e.disabled) throw Error('Input unavailable'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     const user = { id: 'browser-fixture-user', name: 'SameName', email: 'browser@example.invalid', emailVerified: true, role: 'USER' };
-    let mode = live ? 'live' : 'mock', signedIn = false, fault = null, contact = null;
+    let mode = live ? 'live' : 'mock', signedIn = printOnly, fault = null, contact = null;
     const liveRequests = new Map();
     events.set('Network.requestWillBeSent', [event => {
       if (mode === 'live' && event.request.url.startsWith(api + '/')) liveRequests.set(event.requestId, { path: new URL(event.request.url).pathname, method: event.request.method });
@@ -88,7 +90,7 @@ async function main() {
     let registrationBody, savedBody, discordRequested = false;
     const handlerErrors = [];
     const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff': 'font/woff', '.woff2': 'font/woff2' };
-    const fulfill = (requestId, status, value) => command('Fetch.fulfillRequest', { requestId, responseCode: status, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: frontend }, { name: 'Access-Control-Allow-Credentials', value: 'true' }, { name: 'Access-Control-Allow-Headers', value: 'content-type, idempotency-key' }, { name: 'Access-Control-Allow-Methods', value: 'GET, POST, OPTIONS' }, { name: 'Cache-Control', value: 'no-store' }], body: status === 204 ? '' : Buffer.from(JSON.stringify(value)).toString('base64') });
+    const fulfill = (requestId, status, value) => command('Fetch.fulfillRequest', { requestId, responseCode: status, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: frontend }, { name: 'Access-Control-Allow-Credentials', value: 'true' }, { name: 'Access-Control-Allow-Headers', value: 'content-type, idempotency-key, x-print-order' }, { name: 'Access-Control-Allow-Methods', value: 'GET, POST, OPTIONS' }, { name: 'Cache-Control', value: 'no-store' }], body: status === 204 ? '' : Buffer.from(JSON.stringify(value)).toString('base64') });
     events.set('Fetch.requestPaused', [event => { void (async () => {
       const { requestId, request } = event; const url = new URL(request.url);
       if (url.origin === frontend) {
@@ -109,6 +111,16 @@ async function main() {
         }
         if (mode === 'live') return command('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
         if (request.method === 'OPTIONS') return fulfill(requestId, 204, null);
+        if (printOnly && p.includes('/print/')) {
+          const stl = 'solid test\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid test\n';
+          if (p.endsWith('/file')) return command('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [
+            { name: 'Content-Type', value: 'model/stl' }, { name: 'Access-Control-Allow-Origin', value: frontend }, { name: 'Access-Control-Allow-Credentials', value: 'true' }
+          ], body: Buffer.from(stl).toString('base64') });
+          if (p.endsWith('/limits')) return fulfill(requestId, 200, {maxBytes: 52428800});
+          if (p.endsWith('/orders') && request.method === 'POST') return fulfill(requestId, 201, {id:'sample'});
+          if (p.endsWith('/sample')) return fulfill(requestId, 200, {name:'Beispiel',owner:user,status:'OPEN',files:[{originalName:'test.stl',size:stl.length,scan:'CLEAN',triangles:1,dimensions:[1,1,0],warnings:[],format:'ASCII'}]});
+          return fulfill(requestId, 200, {items:[]});
+        }
         if (p === auth + 'get-session') {
           if (fault === 'network') return command('Fetch.failRequest', { requestId, errorReason: 'InternetDisconnected' });
           if (fault === '503') return fulfill(requestId, 503, { statusCode: 503, message: 'Internal server error' });
@@ -143,6 +155,33 @@ async function main() {
     await command('Page.navigate', { url: frontend + '/' });
     await until(text('Start'), 'local desktop');
     results.browser = await evaluate('navigator.userAgent');
+    if (printOnly) {
+      await until(text('3D-Druck-Service'), 'signed in');
+      await click('3D-Druck-Service');
+      await until(text('Neuer Auftrag'), 'desktop window');
+      await click('Neuer Auftrag …');
+      await until(text('Nutzungsrechte'), 'create dialog');
+      await evaluate(`(() => {
+        document.querySelector('.print-app input[name=name]').value='Beispiel';
+        document.querySelector('#print-rights').click();
+        const files = new DataTransfer();
+        files.items.add(new File(['fixture'], 'test.stl'));
+        document.querySelector('.print-drop').dispatchEvent(new DragEvent('drop',{dataTransfer:files,bubbles:true}));
+      })()`);
+      await click('Auftrag senden');
+      await until(text('3D-Vorschau'), 'upload');
+      await click('3D-Vorschau');
+      await until(text('Kamera zurücksetzen'), 'WebGL');
+      await click('Kamera zurücksetzen');
+      await command('Emulation.setDeviceMetricsOverride', { width: 320, height: 690, deviceScaleFactor: 1, mobile: true });
+      await sleep(350);
+      assert(await evaluate('Array.from(document.querySelectorAll(".print-app")).every(el=>el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1)'),'mobile overflow');
+      await click('Vorschau schließen');
+      await until('!document.querySelector(".print-app canvas")','cleanup');
+      assert.deepEqual(handlerErrors, []);
+      console.log('Offline print browser smoke passed');
+      return;
+    }
     if (live) {
       const read = [];
       for (const endpoint of [auth + 'get-session', profilePath]) {
@@ -267,7 +306,8 @@ async function main() {
   } finally {
     results.finishedAt = new Date().toISOString();
     await fs.mkdir(artifacts, { recursive: true });
-    await fs.writeFile(path.join(artifacts, live ? 'results-live.json' : authRetryOnly ? 'results-auth-retry.json' : process.argv.includes('--minecraft-only') ? 'results-minecraft.json' : 'results-offline.json'), JSON.stringify(results, null, 2) + '\n');
+    if (!printOnly) await fs.writeFile(path.join(artifacts, live ? 'results-live.json' : authRetryOnly ? 'results-auth-retry.json' : process.argv.includes('--minecraft-only') ? 'results-minecraft.json' : 'results-offline.json'), JSON.stringify(results, null, 2) + '\n');
+    else if (results.failure) console.error(results.failure);
     if (socket) socket.close(); browser.kill();
     await sleep(300);
     // Only the fresh directory returned by mkdtemp is removed, never a user profile.

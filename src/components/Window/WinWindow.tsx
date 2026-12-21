@@ -12,8 +12,10 @@ import { AuthMessage, LoginDialog, NewPasswordDialog, PasswordResetDialog, Regis
 import { AccountDialog } from '../../auth/AccountDialog';
 import { useAuth } from '../../auth/AuthContext';
 
+const PrintApp = React.lazy(() => import('../../apps/Print/PrintApp'));
+
 export const WinWindow: React.FC<{ win: Win98Window }> = ({ win }) => {
-  const { registration, loginTransfer } = useAuth();
+  const { session, registration, loginTransfer } = useAuth();
   const transferring = (win.app === 'auth-register' && registration) || (win.app === 'auth-login' && loginTransfer);
   const title = transferring ? 'Müller IT MKK – Datenübertragung' : win.title;
   const { closeWindow, minimizeWindow, focusWindow, moveWindow, maximizeWindow, focusedId } = useWindowManager();
@@ -62,7 +64,7 @@ export const WinWindow: React.FC<{ win: Win98Window }> = ({ win }) => {
       role="dialog"
       aria-label={title}
       ref={ref}
-      className={classNames('window', { hidden: win.isMinimized, 'gameserver-window': win.app === 'gameservers', 'auth-window': win.app.startsWith('auth-'), maximized: win.isMaximized })}
+      className={classNames('window', { hidden: win.isMinimized, 'gameserver-window': win.app === 'gameservers' || win.app.startsWith('print'), 'auth-window': win.app.startsWith('auth-'), maximized: win.isMaximized })}
       style={style}
       onMouseDown={() => focusWindow(win.id)}
       onFocus={() => focusWindow(win.id)}
@@ -83,6 +85,10 @@ export const WinWindow: React.FC<{ win: Win98Window }> = ({ win }) => {
         {win.app === 'auth-account' && <AccountDialog windowId={win.id} />}
         {win.app === 'auth-message' && <AuthMessage windowId={win.id} />}
         {win.app === 'gameservers' && <GameserverManager />}
+        {session && (win.app === 'print' || (win.app === 'print-admin' && session.user.role === 'ADMIN')) &&
+          <React.Suspense fallback={<p role="status">Druckaufträge werden geladen …</p>}>
+            <PrintApp key={session.user.id} user={session.user} admin={win.app === 'print-admin'} minimized={win.isMinimized} />
+          </React.Suspense>}
         {win.app === 'company' && <CompanyPage />}
         {win.app === 'gallery' && <Gallery />}
         {win.app === 'calculator' && <Calculator />}

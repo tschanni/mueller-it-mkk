@@ -11,7 +11,21 @@ import { useAuthWindow } from '../../auth/useAuthWindow';
 export const Desktop: React.FC = () => {
   const { session } = useAuth();
   const openAuthWindow = useAuthWindow();
-  const { openWindow, windows, restoreWindow } = useWindowManager();
+  const { openWindow, windows, restoreWindow, closeWindow } = useWindowManager();
+
+  React.useEffect(() => {
+    for (const w of windows) {
+      if ((w.app === 'print' && !session) || (w.app === 'print-admin' && session?.user.role !== 'ADMIN')) closeWindow(w.id);
+    }
+  }, [windows, session, closeWindow]);
+  const openPrint = (admin: boolean) => {
+    const app = admin ? 'print-admin' : 'print';
+    const existing = windows.find(w => w.app === app);
+    if (existing) { restoreWindow(existing.id); return; }
+    openWindow({ app, title: admin ? '3D-Druck-Verwaltung' : '3D-Druck-Service',
+      x: Math.min(admin ? 180 : 120, Math.max(0, window.innerWidth - 880)),
+      y: Math.min(95, Math.max(0, window.innerHeight - 670)), width: 880, height: 620 });
+  };
 
   const openCompany = () =>
     openWindow({ title: 'Müller IT MKK', app: 'company', x: 120, y: 100 });
@@ -36,6 +50,8 @@ export const Desktop: React.FC = () => {
         <AppIcon title="Pong" icon="/game1.png" onOpen={openPong} />
         <AppIcon title="Musik" icon="/music.png" onOpen={openMusic} />
         <AppIcon title="Gameserver-Manager" icon="/retro-server.svg" onOpen={openGameservers} />
+        {session && <AppIcon title="3D-Druck-Service" icon="/retro-print.svg" onOpen={() => openPrint(false)} />}
+        {session?.user.role === 'ADMIN' && <AppIcon title="3D-Druck-Verwaltung" icon="/retro-print-admin.svg" onOpen={() => openPrint(true)} />}
       </div>
       <WindowArea />
       <AuthWindows />

@@ -1,0 +1,172 @@
+.print-app {
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 3px;
+  color: #111;
+  font:
+    13px/1.45 Tahoma,
+    Arial,
+    sans-serif;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.print-app fieldset {
+  margin: 8px 0;
+  min-width: 0;
+  padding: 10px;
+}
+.print-app legend {
+  font-weight: bold;
+  color: #00005c;
+  max-width: 95%;
+}
+.print-app label:not(.field-row label) {
+  display: grid;
+  gap: 3px;
+  margin: 4px 0;
+}
+.print-app input:not([type='checkbox']),
+.print-app textarea,
+.print-app select,
+.print-app button {
+  font: inherit;
+  min-height: 26px;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.print-app textarea,
+.print-app input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+}
+.print-app textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+.print-bar {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+.print-bar label {
+  flex: 1 1 124px;
+  min-width: 0;
+  margin: 0 !important;
+}
+.print-list {
+  overflow: auto;
+}
+.print-app table {
+  width: 100%;
+  font: inherit;
+  white-space: normal;
+}
+.print-app th,
+.print-app td {
+  padding: 5px;
+  text-align: left;
+  overflow-wrap: normal;
+}
+.print-app td:first-child {
+  min-width: 95px;
+  overflow-wrap: anywhere;
+}
+.print-app .print-link {
+  box-shadow: none;
+  background: none;
+  text-decoration: underline;
+  color: navy;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding: 2px;
+}
+.print-app tr:focus-within,
+.print-app tbody tr:hover {
+  background: #dcebf9;
+}
+.print-app [role='alert'] {
+  color: #800000;
+  background: #fff;
+  padding: 6px;
+}
+.print-drop,
+.print-empty {
+  padding: 14px;
+  background: white;
+  border: 2px dashed #808080;
+  margin: 10px 0;
+}
+.print-app progress {
+  width: 100%;
+  accent-color: navy;
+}
+.print-events {
+  list-style: none;
+  padding: 0;
+}
+.print-events li {
+  margin: 7px 10% 7px 0;
+  padding: 6px 9px;
+  background: white;
+  border-left: 3px solid #808080;
+}
+.print-events .mine {
+  margin: 7px 0 7px 10%;
+  background: #eef6ff;
+  border-color: #000080;
+}
+.print-events .system {
+  margin: 7px 0;
+  background: #ffffe1;
+  border-color: #806000;
+}
+.print-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.print-view {
+  height: clamp(230px, 40vh, 460px);
+  background: #102539;
+  margin: 8px auto;
+}
+.print-view canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+@container (max-width:540px) {
+  .print-app button,
+  .print-app input,
+  .print-app select {
+    min-height: 36px;
+  }
+  .print-list table,
+  .print-list tbody,
+  .print-list tr,
+  .print-list td {
+    display: block;
+  }
+  .print-list thead {
+    position: absolute;
+    clip-path: inset(100%);
+  }
+  .print-list tr {
+    padding: 6px;
+    border-bottom: 1px solid silver;
+  }
+  .print-list td {
+    padding: 2px;
+    overflow-wrap: anywhere;
+  }
+  .print-list td:nth-last-child(2)::before {
+    content: 'Erstellt ';
+  }
+  .print-list td:last-child::before {
+    content: 'Geändert ';
+  }
+}

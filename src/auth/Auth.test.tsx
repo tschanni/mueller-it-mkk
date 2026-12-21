@@ -52,6 +52,22 @@ beforeEach(() => {
 afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks(); });
 function focusAfterMinute() { jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 60001); fireEvent.focus(window); }
 
+test.each(['USER', 'MAINTAINER', 'ADMIN'] as const)('print desktop permissions for %s', async role => {
+  const adapter = adapterForTest();
+  adapter.getSession.mockResolvedValue({...signedIn(), user:{...user,role}});
+  mount(adapter);
+  await ready();
+  expect(screen.getByTitle('3D-Druck-Service')).toBeVisible();
+  expect(Boolean(screen.queryByTitle('3D-Druck-Verwaltung'))).toBe(role === 'ADMIN');
+});
+
+test('print programs are hidden without a session', async () => {
+  mount();
+  await ready();
+  expect(screen.queryByTitle('3D-Druck-Service')).toBeNull();
+  expect(screen.queryByTitle('3D-Druck-Verwaltung')).toBeNull();
+});
+
 test('an anonymous cookie session leaves login available and the public manager usable', async () => {
   (window.fetch as jest.Mock).mockImplementation(async (url: string) => ({ ok: true, json: async () => url.includes('/auth/get-session') ? null : [] }));
   render(<App />);

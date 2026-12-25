@@ -33,6 +33,20 @@ function mount(adapter: AuthAdapter = adapterForTest(), redirect = jest.fn()) {
   return { ...view, redirect };
 }
 async function ready() { await waitFor(() => expect(screen.getByTestId('auth-state')).not.toHaveTextContent('loading')); }
+test('GROM opens once for a signed-in user and closes on logout', async () => {
+  const adapter = adapterForTest();
+  adapter.getSession.mockResolvedValue(signedIn());
+  mount(adapter);
+  await ready();
+  const icon = screen.getByRole('button', { name: 'GROM' });
+  fireEvent.click(icon);
+  fireEvent.click(icon);
+  const game = screen.getByRole('dialog', { name: 'GROM' });
+  expect(within(game).getByTitle('GROM').getAttribute('src')).toMatch(/\/grom\/$/);
+  fireEvent.click(within(menu()).getByRole('menuitem', { name: 'Abmelden' }));
+  await waitFor(() => expect(game).not.toBeInTheDocument());
+  expect(screen.queryByTitle('GROM')).not.toBeInTheDocument();
+});
 function menu() { fireEvent.click(screen.getByRole('button', { name: 'Start' })); return screen.getByRole('menu'); }
 function openLogin() { fireEvent.click(within(menu()).getByRole('menuitem', { name: 'Anmelden' })); return screen.getByRole('dialog', { name: 'Mueller IT MKK Welt Anmeldung' }); }
 function credentials(dialog: HTMLElement) {

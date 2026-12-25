@@ -6,6 +6,7 @@ import { Gallery } from '../../apps/Gallery/Gallery';
 import { Calculator } from '../../apps/Calculator/Calculator';
 import { Pong } from '../../apps/Pong/Pong';
 import { Music } from '../../apps/Music/Music';
+import { minecraftApiBase } from '../../apps/GameserverManager/minecraftApiBase';
 import { GameserverManager } from '../../apps/GameserverManager/GameserverManager';
 import { Impressum } from '../../apps/Impressum/Impressum';
 import { AuthMessage, LoginDialog, NewPasswordDialog, PasswordResetDialog, RegistrationDialog } from '../../auth/AuthWindows';
@@ -18,6 +19,7 @@ const PrintApp = React.lazy(() => import('../../apps/Print/PrintApp'));
 export const WinWindow: React.FC<{ win: Win98Window }> = ({ win }) => {
   const { session, registration, loginTransfer } = useAuth();
   const openAuthWindow = useAuthWindow();
+  const api = win.app === 'grom' && session ? minecraftApiBase() : null;
   const transferring = (win.app === 'auth-register' && registration) || (win.app === 'auth-login' && loginTransfer);
   const title = transferring ? 'Müller IT MKK – Datenübertragung' : win.title;
   const { closeWindow, minimizeWindow, focusWindow, moveWindow, maximizeWindow, focusedId } = useWindowManager();
@@ -66,7 +68,7 @@ export const WinWindow: React.FC<{ win: Win98Window }> = ({ win }) => {
       role="dialog"
       aria-label={title}
       ref={ref}
-      className={classNames('window', { hidden: win.isMinimized, 'gameserver-window': win.app === 'gameservers' || win.app.startsWith('print'), 'auth-window': win.app.startsWith('auth-'), maximized: win.isMaximized })}
+      className={classNames('window', { hidden: win.isMinimized, 'gameserver-window': win.app === 'gameservers' || win.app === 'grom' || win.app.startsWith('print'), 'auth-window': win.app.startsWith('auth-'), maximized: win.isMaximized })}
       style={style}
       onMouseDown={() => focusWindow(win.id)}
       onFocus={() => focusWindow(win.id)}
@@ -86,6 +88,10 @@ export const WinWindow: React.FC<{ win: Win98Window }> = ({ win }) => {
         {win.app === 'auth-new-password' && <NewPasswordDialog windowId={win.id} />}
         {win.app === 'auth-account' && <AccountDialog windowId={win.id} />}
         {win.app === 'auth-message' && <AuthMessage windowId={win.id} />}
+        {win.app === 'grom' && session && (api ?
+          <iframe key={session.user.id} title="GROM" src={new URL('/grom/', api).href}
+            allowFullScreen referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', border: 0, display: 'block', pointerEvents: dragging ? 'none' : 'auto' }} />
+          : <p role="status">Die GROM-Adresse ist nicht eingerichtet.</p>)}
         {win.app === 'gameservers' && <GameserverManager />}
         {(win.app === 'print' || (win.app === 'print-admin' && session?.user.role === 'ADMIN')) &&
           <React.Suspense fallback={<p role="status">Druckservice wird geladen …</p>}>

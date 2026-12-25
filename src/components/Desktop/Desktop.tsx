@@ -19,6 +19,7 @@ export const Desktop: React.FC = () => {
   React.useEffect(() => {
     for (const w of windows) {
       if (w.app === 'print-admin' && session?.user.role !== 'ADMIN') closeWindow(w.id);
+      if (w.app === 'grom' && !session) closeWindow(w.id);
     }
   }, [windows, session, closeWindow]);
 
@@ -27,6 +28,13 @@ export const Desktop: React.FC = () => {
   const openGallery = () => openWindow({ title: 'Bilder', app: 'gallery', x: 220, y: 120 });
   const openCalculator = () => openWindow({ title: 'Taschenrechner', app: 'calculator', x: 320, y: 140, width: 530, height: 230 });
   const openPong = () => openWindow({ title: 'Pong', app: 'pong', x: 160, y: 160, width: 800, height: 700 });
+  const openGrom = () => {
+    if (!session) return;
+    const existing = windows.find(w => w.app === 'grom');
+    if (existing) { restoreWindow(existing.id); return; }
+    openWindow({ app: 'grom', title: 'GROM', x: 24, y: 24, width: Math.min(1280, window.innerWidth - 48),
+      height: Math.min(760, window.innerHeight - 96), isMaximized: true });
+  };
   const openMusic = () => openWindow({ title: 'Musik', app: 'music', x: 180, y: 180, width: 640, height: 520 });
 
   const openGameservers = () => {
@@ -51,6 +59,7 @@ export const Desktop: React.FC = () => {
         <AppIcon title="Bilder" icon="/retro-folder.png" onOpen={openGallery} />
         <AppIcon title="Taschenrechner" icon="/retro-calc.svg" onOpen={openCalculator} />
         <AppIcon title="Pong" icon="/game1.png" onOpen={openPong} />
+        {session && <AppIcon title="GROM" icon="/retro-grom.svg" onOpen={openGrom} />}
         <AppIcon title="Musik" icon="/music.png" onOpen={openMusic} />
         <AppIcon title="Gameserver-Manager" icon="/retro-server.svg" onOpen={openGameservers} />
         <AppIcon title="3D-Druck-Service" icon="/retro-print.svg" onOpen={() => openPrint('print')} />

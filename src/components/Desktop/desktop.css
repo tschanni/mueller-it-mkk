@@ -7,6 +7,20 @@
   overflow: hidden;
 }
 
+.games-folder {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 88px);
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  min-height: 100px;
+  background: white;
+  box-shadow: inset 1px 1px #808080, inset -1px -1px white, inset 2px 2px black, inset -2px -2px silver;
+}
+
+.games-folder .app-icon { color: black; }
+.games-folder .app-icon:focus span { background: navy; color: white; }
+
 .icons {
   position: absolute;
   top: 12px;

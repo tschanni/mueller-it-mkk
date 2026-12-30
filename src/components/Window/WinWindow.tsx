@@ -4,6 +4,7 @@ import { useWindowManager, Win98Window } from '../../state/WindowManagerContext'
 import { CompanyPage } from '../../apps/CompanyPage/CompanyPage';
 import { Gallery } from '../../apps/Gallery/Gallery';
 import { Calculator } from '../../apps/Calculator/Calculator';
+import { GamesFolder } from '../Desktop/GamesFolder';
 import { Pong } from '../../apps/Pong/Pong';
 import { Music } from '../../apps/Music/Music';
 import { minecraftApiBase } from '../../apps/GameserverManager/minecraftApiBase';
@@ -101,6 +102,7 @@ export const WinWindow: React.FC<{ win: Win98Window }> = ({ win }) => {
         {win.app === 'company' && <CompanyPage />}
         {win.app === 'gallery' && <Gallery />}
         {win.app === 'calculator' && <Calculator />}
+        {win.app === 'games' && <GamesFolder />}
         {win.app === 'pong' && <Pong />}
         {win.app === 'music' && <Music />}
         {win.app === 'impressum' && <Impressum />}

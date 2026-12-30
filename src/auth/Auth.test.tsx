@@ -33,12 +33,27 @@ function mount(adapter: AuthAdapter = adapterForTest(), redirect = jest.fn()) {
   return { ...view, redirect };
 }
 async function ready() { await waitFor(() => expect(screen.getByTestId('auth-state')).not.toHaveTextContent('loading')); }
+test('Games opens once and shows only public games to guests', async () => {
+  mount();
+  await ready();
+  const games = screen.getByRole('button', { name: 'Games' });
+  expect(screen.queryByRole('button', { name: 'Pong' })).not.toBeInTheDocument();
+  fireEvent.click(games);
+  fireEvent.click(games);
+  const folder = screen.getByRole('dialog', { name: 'Games' });
+  expect(within(folder).getByRole('button', { name: 'Pong' })).toBeVisible();
+  expect(within(folder).queryByRole('button', { name: 'GROM' })).not.toBeInTheDocument();
+});
+
 test('GROM opens once for a signed-in user and closes on logout', async () => {
   const adapter = adapterForTest();
   adapter.getSession.mockResolvedValue(signedIn());
   mount(adapter);
   await ready();
-  const icon = screen.getByRole('button', { name: 'GROM' });
+  fireEvent.click(screen.getByRole('button', { name: 'Games' }));
+  const folder = screen.getByRole('dialog', { name: 'Games' });
+  const icon = within(folder).getByRole('button', { name: 'GROM' });
+  expect(within(icon).getByAltText('').getAttribute('src')).toMatch(/\/grom\.ico$/);
   fireEvent.click(icon);
   fireEvent.click(icon);
   const game = screen.getByRole('dialog', { name: 'GROM' });

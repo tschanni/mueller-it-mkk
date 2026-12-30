@@ -27,13 +27,10 @@ export const Desktop: React.FC = () => {
     openWindow({ title: 'Müller IT MKK', app: 'company', x: 120, y: 100 });
   const openGallery = () => openWindow({ title: 'Bilder', app: 'gallery', x: 220, y: 120 });
   const openCalculator = () => openWindow({ title: 'Taschenrechner', app: 'calculator', x: 320, y: 140, width: 530, height: 230 });
-  const openPong = () => openWindow({ title: 'Pong', app: 'pong', x: 160, y: 160, width: 800, height: 700 });
-  const openGrom = () => {
-    if (!session) return;
-    const existing = windows.find(w => w.app === 'grom');
+  const openGames = () => {
+    const existing = windows.find(w => w.app === 'games');
     if (existing) { restoreWindow(existing.id); return; }
-    openWindow({ app: 'grom', title: 'GROM', x: 24, y: 24, width: Math.min(1280, window.innerWidth - 48),
-      height: Math.min(760, window.innerHeight - 96), isMaximized: true });
+    openWindow({ title: 'Games', app: 'games', x: 160, y: 120, width: 360, height: 210 });
   };
   const openMusic = () => openWindow({ title: 'Musik', app: 'music', x: 180, y: 180, width: 640, height: 520 });
 
@@ -58,8 +55,7 @@ export const Desktop: React.FC = () => {
         <AppIcon title="Müller IT MKK" icon="/retro-browser.png" onOpen={openCompany} />
         <AppIcon title="Bilder" icon="/retro-folder.png" onOpen={openGallery} />
         <AppIcon title="Taschenrechner" icon="/retro-calc.svg" onOpen={openCalculator} />
-        <AppIcon title="Pong" icon="/game1.png" onOpen={openPong} />
-        {session && <AppIcon title="GROM" icon="/retro-grom.svg" onOpen={openGrom} />}
+        <AppIcon title="Games" icon="/retro-games.svg" onOpen={openGames} />
         <AppIcon title="Musik" icon="/music.png" onOpen={openMusic} />
         <AppIcon title="Gameserver-Manager" icon="/retro-server.svg" onOpen={openGameservers} />
         <AppIcon title="3D-Druck-Service" icon="/retro-print.svg" onOpen={() => openPrint('print')} />
